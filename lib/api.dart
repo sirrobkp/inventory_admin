@@ -63,7 +63,7 @@ DateTime addMonths(DateTime d, int m) {
 }
 
 class AppConfig {
-  AppConfig({this.monthlyPrice = 50000, this.trialDays = 14, this.graceDays = 3, this.maxOfflineDays = 14, this.paymentInstructions = '', this.supportContact = ''});
+  AppConfig({this.monthlyPrice = 50000, this.trialDays = 14, this.graceDays = 0, this.maxOfflineDays = 14, this.paymentInstructions = '', this.supportContact = ''});
   int monthlyPrice, trialDays, graceDays, maxOfflineDays;
   String paymentInstructions, supportContact;
 }
@@ -257,7 +257,7 @@ class Api {
     return AppConfig(
       monthlyPrice: (f['monthlyPrice'] as int?) ?? 50000,
       trialDays: (f['trialDays'] as int?) ?? 14,
-      graceDays: (f['graceDays'] as int?) ?? 3,
+      graceDays: (f['graceDays'] as int?) ?? 0,
       maxOfflineDays: (f['maxOfflineDays'] as int?) ?? 14,
       paymentInstructions: (f['paymentInstructions'] as String?) ?? '',
       supportContact: (f['supportContact'] as String?) ?? '',

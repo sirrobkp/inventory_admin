@@ -45,7 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             final e = await s.saveConfig(AppConfig(
               monthlyPrice: int.tryParse(price.text) ?? 50000,
               trialDays: (int.tryParse(trial.text) ?? 14).clamp(0, 15).toInt(),
-              graceDays: int.tryParse(grace.text) ?? 3,
+              graceDays: int.tryParse(grace.text) ?? 0,
               maxOfflineDays: int.tryParse(offline.text) ?? 14,
               paymentInstructions: instr.text.trim(),
               supportContact: support.text.trim(),

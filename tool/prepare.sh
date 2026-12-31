@@ -17,4 +17,5 @@ s = s.replace('<application', '<uses-permission android:name="android.permission
 open(p, 'w').write(s)
 PY
 fi
+python3 tool/dark_splash.py
 echo "Admin Android/iOS preparation done."

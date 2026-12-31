@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
@@ -16,6 +17,9 @@ class AdminState extends ChangeNotifier {
   AppConfig config = AppConfig();
   int tab = 0;
   Timer? _timer;
+  Timer? _tick; // redraws so "expired" appears the moment the time passes
+  AppLifecycleListener? _lifecycle;
+  int _round = 0;
 
   void setTab(int i) {
     tab = i;
@@ -72,7 +76,9 @@ class AdminState extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
-    _timer?.cancel();
+    _stopTimers();
+    _lifecycle?.dispose();
+    _lifecycle = null;
     await _p?.remove('refresh');
     api = null;
     signedIn = false;
@@ -82,28 +88,52 @@ class AdminState extends ChangeNotifier {
   }
 
   void _startTimer() {
+    _runTimers();
+    _lifecycle ??= AppLifecycleListener(
+      onResume: () {
+        _runTimers();
+        reload(silent: true);
+      },
+      onHide: _stopTimers,
+    );
+  }
+
+  void _runTimers() {
+    _stopTimers();
+    if (!signedIn) return;
+    // Installations every 30 s; payments and settings every 5 min to keep Firestore reads low.
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => reload(silent: true, full: ++_round % 10 == 0));
+    _tick = Timer.periodic(const Duration(seconds: 5), (_) => notifyListeners());
+  }
+
+  void _stopTimers() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 60), (_) => reload(silent: true));
+    _tick?.cancel();
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _stopTimers();
+    _lifecycle?.dispose();
     super.dispose();
   }
 
   // ------------------------------------------------------------------- data
-  Future<void> reload({bool silent = false}) async {
+  Future<void> reload({bool silent = false, bool full = true}) async {
     if (api == null) return;
     if (!silent) {
       loading = true;
       notifyListeners();
     }
     try {
-      final r = await Future.wait([api!.listInstalls(), api!.listPayments(), api!.getConfig()]);
-      installs = r[0] as List<Install>;
-      payments = r[1] as List<Payment>;
-      config = r[2] as AppConfig;
+      if (full) {
+        final r = await Future.wait([api!.listInstalls(), api!.listPayments(), api!.getConfig()]);
+        installs = r[0] as List<Install>;
+        payments = r[1] as List<Payment>;
+        config = r[2] as AppConfig;
+      } else {
+        installs = await api!.listInstalls();
+      }
       error = null;
       await _p?.setString('refresh', api!.refreshToken ?? '');
     } on ApiError catch (e) {
